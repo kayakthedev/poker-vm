@@ -47,23 +47,23 @@
  */
 
 import * as React from "react";
-import { memo, useState, useMemo, useCallback } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "react-router-dom";
 import PokerProfile from "../../../assets/PokerProfile.svg";
 
-import { useVacantSeatData } from "../../../hooks/useVacantSeatData";
-import type { VacantPlayerProps } from "../../../types/index";
-import PlayerPopUpCard from "./PlayerPopUpCard";
-import { useDealerPosition } from "../../../hooks/useDealerPosition";
-import { joinTable } from "../../../hooks/playerActions/joinTable";
-import { useGameOptions } from "../../../hooks/useGameOptions";
 import CustomDealer from "../../../assets/CustomDealer.svg";
-import { colors } from "../../../utils/colorConfig";
-import { formatUSDCToSimpleDollars } from "../../../utils/numberUtils";
-import { useCosmosWallet } from "../../../hooks";
 import { microToUsdc } from "../../../constants/currency";
 import { useNetwork } from "../../../context/NetworkContext";
+import { useCosmosWallet } from "../../../hooks";
+import { joinTable } from "../../../hooks/playerActions/joinTable";
+import { useDealerPosition } from "../../../hooks/useDealerPosition";
+import { useGameOptions } from "../../../hooks/useGameOptions";
+import { useVacantSeatData } from "../../../hooks/useVacantSeatData";
+import type { VacantPlayerProps } from "../../../types/index";
+import { colors } from "../../../utils/colorConfig";
+import { formatUSDCToSimpleDollars } from "../../../utils/numberUtils";
+import PlayerPopUpCard from "./PlayerPopUpCard";
 
 const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo(
     ({ left, top, index, onJoin, uiPosition }) => {
@@ -93,11 +93,11 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
         const handleJoinClick = useCallback(() => {
             console.log("🪑 VacantPlayer - handleJoinClick called for seat:", index);
             if (!canJoinThisSeat) return;
-            
+
             // Initialize buy-in amount with minBuyIn for Cash games
             const minBuyInDollars = formatUSDCToSimpleDollars(gameOptions?.minBuyIn || "0");
             setBuyInAmount(minBuyInDollars);
-            
+
             // Open buy-in modal directly (skip confirmation modal)
             setShowBuyInModal(true);
             setJoinError(null);
@@ -123,8 +123,6 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
             }
         }, [isUserAlreadyPlaying, canJoinThisSeat, handleJoinClick, index, gameOptions]);
 
-
-
         // Detect if this is Sit & Go (fixed buy-in) or Cash game (variable buy-in)
         const isSitAndGo = useMemo(() => {
             return gameOptions?.minBuyIn === gameOptions?.maxBuyIn;
@@ -133,7 +131,7 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
         // Memoize min/max buy-in values for slider and calculate big blind
         const { minBuyInNum, maxBuyInNum, bigBlindValue } = useMemo(() => {
             const maxBuyIn = parseFloat(formatUSDCToSimpleDollars(gameOptions?.maxBuyIn || "0"));
-            
+
             // Get actual big blind from game options instead of deriving from max buy-in
             // This ensures the slider increments correctly by the actual big blind value
             let bigBlind: number;
@@ -149,7 +147,7 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
                 console.log("⚠️ VacantPlayer - Big blind not in game options, deriving from max buy-in:");
                 console.log("  bigBlind (derived):", bigBlind);
             }
-            
+
             return {
                 minBuyInNum: parseFloat(formatUSDCToSimpleDollars(gameOptions?.minBuyIn || "0")),
                 maxBuyInNum: maxBuyIn,
@@ -301,7 +299,7 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
 
         return (
             <>
-                <div className="absolute cursor-pointer" style={containerStyle} onClick={handleSeatClick}>
+                <div className="absolute cursor-pointer -translate-x-1/2 -translate-y-1/2" style={containerStyle} onClick={handleSeatClick}>
                     {/* Development Mode Debug Info */}
                     {import.meta.env.VITE_NODE_ENV === "development" && (
                         <div className="absolute top-[-50px] left-1/2 transform -translate-x-1/2 bg-gray-600 bg-opacity-80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap z-50 border border-gray-400">
@@ -348,190 +346,186 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
                 )}
 
                 {/* Buy-in modal - using portal to render at document body */}
-                {showBuyInModal && gameOptions && createPortal(
-                    <div className="fixed inset-0 z-50 flex items-center justify-center">
-                        {/* Backdrop */}
-                        <div className="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-sm" onClick={() => !isJoining && setShowBuyInModal(false)} />
+                {showBuyInModal &&
+                    gameOptions &&
+                    createPortal(
+                        <div className="fixed inset-0 z-50 flex items-center justify-center">
+                            {/* Backdrop */}
+                            <div className="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-sm" onClick={() => !isJoining && setShowBuyInModal(false)} />
 
-                        {/* Modal */}
-                        <div
-                            className="relative p-8 rounded-xl w-96 shadow-2xl"
-                            style={{
-                                backgroundColor: colors.ui.bgDark,
-                                border: `1px solid ${colors.ui.borderColor}`
-                            }}
-                        >
-                            <h3 className="text-2xl font-bold mb-4 text-white text-center">{isSitAndGo ? "Sit & Go Buy-In" : "Cash Game Buy-In"}</h3>
+                            {/* Modal */}
+                            <div
+                                className="relative p-8 rounded-xl w-96 shadow-2xl"
+                                style={{
+                                    backgroundColor: colors.ui.bgDark,
+                                    border: `1px solid ${colors.ui.borderColor}`
+                                }}
+                            >
+                                <h3 className="text-2xl font-bold mb-4 text-white text-center">{isSitAndGo ? "Sit & Go Buy-In" : "Cash Game Buy-In"}</h3>
 
-                            {/* Buy-In Amount - Fixed for Sit & Go, Input for Cash Game */}
-                            {isSitAndGo ? (
-                                // Sit & Go: Fixed buy-in amount
-                                <div
-                                    className="mb-6 p-4 rounded-lg border-2"
-                                    style={{
-                                        backgroundColor: colors.ui.bgMedium,
-                                        borderColor: colors.brand.primary
-                                    }}
-                                >
-                                    <div className="text-center">
-                                        <div className="text-xs text-gray-400 mb-1">Required Buy-In</div>
-                                        <div className="text-3xl font-bold text-white">
-                                            ${formatUSDCToSimpleDollars(gameOptions.minBuyIn || gameOptions.maxBuyIn)}
-                                        </div>
-                                        <div className="text-xs text-gray-400 mt-1">Fixed amount for this tournament</div>
-                                    </div>
-                                </div>
-                            ) : (
-                                // Cash Game: Editable buy-in amount
-                                <div className="mb-6">
-                                    <label className="block text-xs text-gray-400 mb-2">
-                                        Buy-In Amount
-                                    </label>
-                                    
-                                    {/* Slider with min/max labels */}
-                                    <div className="mb-3">
-                                        <div className="flex justify-between text-xs text-gray-400 mb-2">
-                                            <span>${minBuyInNum.toFixed(2)}</span>
-                                            <span>${maxBuyInNum.toFixed(2)}</span>
-                                        </div>
-                                        <input
-                                            type="range"
-                                            value={sliderValue}
-                                            onChange={e => {
-                                                const val = parseFloat(e.target.value);
-                                                if (!isNaN(val)) {
-                                                    // Round to nearest step to align with bigBlindValue increments
-                                                    const steppedValue = Math.round(val / bigBlindValue) * bigBlindValue;
-                                                    setBuyInAmount(Math.max(minBuyInNum, Math.min(steppedValue, maxBuyInNum)).toFixed(2));
-                                                }
-                                            }}
-                                            min={minBuyInNum.toString()}
-                                            max={maxBuyInNum.toString()}
-                                            step={bigBlindValue.toString()}
-                                            className="w-full h-2 rounded-lg appearance-none cursor-pointer"
-                                            style={{
-                                                backgroundColor: colors.ui.bgMedium,
-                                                accentColor: colors.brand.primary
-                                            }}
-                                        />
-                                    </div>
-                                    
-                                    {/* Manual input below slider */}
-                                    <input
-                                        type="number"
-                                        value={buyInAmount}
-                                        onChange={e => setBuyInAmount(e.target.value)}
-                                        placeholder="Enter amount"
-                                        className="w-full px-4 py-2 rounded-lg text-white text-center text-lg"
+                                {/* Buy-In Amount - Fixed for Sit & Go, Input for Cash Game */}
+                                {isSitAndGo ? (
+                                    // Sit & Go: Fixed buy-in amount
+                                    <div
+                                        className="mb-6 p-4 rounded-lg border-2"
                                         style={{
                                             backgroundColor: colors.ui.bgMedium,
-                                            border: `1px solid ${colors.ui.borderColor}`
+                                            borderColor: colors.brand.primary
                                         }}
-                                        step={bigBlindValue.toString()}
-                                        min={minBuyInNum.toString()}
-                                        max={maxBuyInNum.toString()}
-                                    />
-                                </div>
-                            )}
-
-                            {/* User Balance */}
-                            <div className="mb-6">
-                                <div className="text-xs text-gray-400 mb-2">Your USDC Balance:</div>
-                                {cosmosWallet.balance.map((balance, idx) => {
-                                    if (balance.denom === "usdc") {
-                                        const usdcAmount = microToUsdc(balance.amount);
-                                        const buyInValue = parseFloat(buyInAmount) || 0;
-                                        const exceedsBalance = buyInValue > usdcAmount;
-                                        return (
-                                            <div
-                                                key={idx}
-                                                className="p-3 rounded-lg"
-                                                style={{
-                                                    backgroundColor: colors.ui.bgMedium + "80",
-                                                    border: `1px solid ${colors.ui.borderColor}`
-                                                }}
-                                            >
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-white font-semibold">USDC</span>
-                                                    <span
-                                                        className={`text-lg font-bold ${
-                                                            exceedsBalance ? "text-red-400" : "text-white"
-                                                        }`}
-                                                    >
-                                                        ${usdcAmount.toFixed(2)}
-                                                    </span>
-                                                </div>
+                                    >
+                                        <div className="text-center">
+                                            <div className="text-xs text-gray-400 mb-1">Required Buy-In</div>
+                                            <div className="text-3xl font-bold text-white">
+                                                ${formatUSDCToSimpleDollars(gameOptions.minBuyIn || gameOptions.maxBuyIn)}
                                             </div>
-                                        );
-                                    }
-                                    return null;
-                                })}
-                            </div>
+                                            <div className="text-xs text-gray-400 mt-1">Fixed amount for this tournament</div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    // Cash Game: Editable buy-in amount
+                                    <div className="mb-6">
+                                        <label className="block text-xs text-gray-400 mb-2">Buy-In Amount</label>
 
-                            {/* Error Message */}
-                            {joinError && (
-                                <div
-                                    className="mb-4 p-3 rounded-lg text-sm"
-                                    style={{
-                                        backgroundColor: colors.accent.danger + "30",
-                                        color: colors.accent.danger,
-                                        border: `1px solid ${colors.accent.danger}40`
-                                    }}
-                                >
-                                    ⚠️ {joinError}
+                                        {/* Slider with min/max labels */}
+                                        <div className="mb-3">
+                                            <div className="flex justify-between text-xs text-gray-400 mb-2">
+                                                <span>${minBuyInNum.toFixed(2)}</span>
+                                                <span>${maxBuyInNum.toFixed(2)}</span>
+                                            </div>
+                                            <input
+                                                type="range"
+                                                value={sliderValue}
+                                                onChange={e => {
+                                                    const val = parseFloat(e.target.value);
+                                                    if (!isNaN(val)) {
+                                                        // Round to nearest step to align with bigBlindValue increments
+                                                        const steppedValue = Math.round(val / bigBlindValue) * bigBlindValue;
+                                                        setBuyInAmount(Math.max(minBuyInNum, Math.min(steppedValue, maxBuyInNum)).toFixed(2));
+                                                    }
+                                                }}
+                                                min={minBuyInNum.toString()}
+                                                max={maxBuyInNum.toString()}
+                                                step={bigBlindValue.toString()}
+                                                className="w-full h-2 rounded-lg appearance-none cursor-pointer"
+                                                style={{
+                                                    backgroundColor: colors.ui.bgMedium,
+                                                    accentColor: colors.brand.primary
+                                                }}
+                                            />
+                                        </div>
+
+                                        {/* Manual input below slider */}
+                                        <input
+                                            type="number"
+                                            value={buyInAmount}
+                                            onChange={e => setBuyInAmount(e.target.value)}
+                                            placeholder="Enter amount"
+                                            className="w-full px-4 py-2 rounded-lg text-white text-center text-lg"
+                                            style={{
+                                                backgroundColor: colors.ui.bgMedium,
+                                                border: `1px solid ${colors.ui.borderColor}`
+                                            }}
+                                            step={bigBlindValue.toString()}
+                                            min={minBuyInNum.toString()}
+                                            max={maxBuyInNum.toString()}
+                                        />
+                                    </div>
+                                )}
+
+                                {/* User Balance */}
+                                <div className="mb-6">
+                                    <div className="text-xs text-gray-400 mb-2">Your USDC Balance:</div>
+                                    {cosmosWallet.balance.map((balance, idx) => {
+                                        if (balance.denom === "usdc") {
+                                            const usdcAmount = microToUsdc(balance.amount);
+                                            const buyInValue = parseFloat(buyInAmount) || 0;
+                                            const exceedsBalance = buyInValue > usdcAmount;
+                                            return (
+                                                <div
+                                                    key={idx}
+                                                    className="p-3 rounded-lg"
+                                                    style={{
+                                                        backgroundColor: colors.ui.bgMedium + "80",
+                                                        border: `1px solid ${colors.ui.borderColor}`
+                                                    }}
+                                                >
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-white font-semibold">USDC</span>
+                                                        <span className={`text-lg font-bold ${exceedsBalance ? "text-red-400" : "text-white"}`}>
+                                                            ${usdcAmount.toFixed(2)}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            );
+                                        }
+                                        return null;
+                                    })}
                                 </div>
-                            )}
 
-                            {/* Action Buttons */}
-                            <div className="flex flex-col space-y-3">
-                                <button
-                                    onClick={handleBuyInConfirm}
-                                    disabled={isJoining || exceedsBalance}
-                                    className="w-full px-6 py-3 text-sm font-semibold rounded-lg transition duration-300 flex items-center justify-center"
-                                    style={{
-                                        background: colors.brand.primary,
-                                        color: "white",
-                                        opacity: exceedsBalance ? 0.5 : 1,
-                                        cursor: exceedsBalance ? "not-allowed" : "pointer"
-                                    }}
-                                >
-                                    {isJoining ? (
-                                        <>
-                                            <svg
-                                                className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                                <path
-                                                    className="opacity-75"
-                                                    fill="currentColor"
-                                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                                ></path>
-                                            </svg>
-                                            Joining...
-                                        </>
-                                    ) : (
-                                        `Confirm & Join Seat ${index}`
-                                    )}
-                                </button>
-                                <button
-                                    onClick={() => setShowBuyInModal(false)}
-                                    className="w-full px-6 py-3 text-sm font-semibold rounded-lg transition duration-300"
-                                    style={{
-                                        backgroundColor: colors.accent.danger,
-                                        color: "white"
-                                    }}
-                                    disabled={isJoining}
-                                >
-                                    Cancel
-                                </button>
+                                {/* Error Message */}
+                                {joinError && (
+                                    <div
+                                        className="mb-4 p-3 rounded-lg text-sm"
+                                        style={{
+                                            backgroundColor: colors.accent.danger + "30",
+                                            color: colors.accent.danger,
+                                            border: `1px solid ${colors.accent.danger}40`
+                                        }}
+                                    >
+                                        ⚠️ {joinError}
+                                    </div>
+                                )}
+
+                                {/* Action Buttons */}
+                                <div className="flex flex-col space-y-3">
+                                    <button
+                                        onClick={handleBuyInConfirm}
+                                        disabled={isJoining || exceedsBalance}
+                                        className="w-full px-6 py-3 text-sm font-semibold rounded-lg transition duration-300 flex items-center justify-center"
+                                        style={{
+                                            background: colors.brand.primary,
+                                            color: "white",
+                                            opacity: exceedsBalance ? 0.5 : 1,
+                                            cursor: exceedsBalance ? "not-allowed" : "pointer"
+                                        }}
+                                    >
+                                        {isJoining ? (
+                                            <>
+                                                <svg
+                                                    className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                                    <path
+                                                        className="opacity-75"
+                                                        fill="currentColor"
+                                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                                    ></path>
+                                                </svg>
+                                                Joining...
+                                            </>
+                                        ) : (
+                                            `Confirm & Join Seat ${index}`
+                                        )}
+                                    </button>
+                                    <button
+                                        onClick={() => setShowBuyInModal(false)}
+                                        className="w-full px-6 py-3 text-sm font-semibold rounded-lg transition duration-300"
+                                        style={{
+                                            backgroundColor: colors.accent.danger,
+                                            color: "white"
+                                        }}
+                                        disabled={isJoining}
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                    </div>,
-                    document.body
-                )}
+                        </div>,
+                        document.body
+                    )}
 
                 {/* Placeholder div for potential future loading animation */}
                 {joinSuccess && (

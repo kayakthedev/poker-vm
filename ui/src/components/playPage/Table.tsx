@@ -43,60 +43,59 @@
  * - ActionsLog: Game history
  */
 
-import { useEffect, useState, useMemo, useCallback, memo } from "react";
-import { PlayerActionType, NonPlayerActionType } from "@block52/poker-vm-sdk";
+import { NonPlayerActionType } from "@block52/poker-vm-sdk";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 // Position arrays now come from useTableLayout hook
 // // Position arrays now come from useTableLayout hook
 // import { playerPosition, dealerPosition, vacantPlayerPosition } from "../../utils/PositionArray";
-import PokerActionPanel from "../Footer";
 import ActionsLog from "../ActionsLog";
+import PokerActionPanel from "../Footer";
 import OppositePlayerCards from "./Card/OppositePlayerCards";
 
-import VacantPlayer from "./Players/VacantPlayer";
+import TransactionPopup from "./common/TransactionPopup";
 import OppositePlayer from "./Players/OppositePlayer";
 import Player from "./Players/Player";
-import TransactionPopup from "./common/TransactionPopup";
+import VacantPlayer from "./Players/VacantPlayer";
 
-import Chip from "./common/Chip";
-import TurnAnimation from "./Animations/TurnAnimation";
-import WinAnimation from "./Animations/WinAnimation";
 import { LuPanelLeftOpen } from "react-icons/lu";
 import { RiMoneyDollarCircleLine } from "react-icons/ri";
 import defaultLogo from "../../assets/YOUR_CLUB.png";
-import { colors, getTableHeaderGradient, getHexagonStroke, hexToRgba } from "../../utils/colorConfig";
+import { colors, getHexagonStroke, getTableHeaderGradient, hexToRgba } from "../../utils/colorConfig";
+import TurnAnimation from "./Animations/TurnAnimation";
+import Chip from "./common/Chip";
 
 // Use environment variable for club logo with fallback to default
 const clubLogo = import.meta.env.VITE_CLUB_LOGO || defaultLogo;
 const _randomSeat = import.meta.env.VITE_RANDOM_SEAT === "true" ? true : false;
 
-import { LuPanelLeftClose } from "react-icons/lu";
-import { useParams } from "react-router-dom";
-import { RxExit } from "react-icons/rx";
-import { FaCopy } from "react-icons/fa";
 import React from "react";
+import { FaCopy } from "react-icons/fa";
+import { LuPanelLeftClose } from "react-icons/lu";
+import { RxExit } from "react-icons/rx";
+import { useParams } from "react-router-dom";
+import { toast } from "react-toastify";
 import { formatUSDCToSimpleDollars } from "../../utils/numberUtils";
 import { NetworkSelector } from "../NetworkSelector";
-import { toast } from "react-toastify";
 
 import { isValidPlayerAddress } from "../../utils/addressUtils";
-import { getCardImageUrl, getCardBackUrl, CardBackStyle } from "../../utils/cardImages";
+import { CardBackStyle, getCardBackUrl, getCardImageUrl } from "../../utils/cardImages";
 
 import "./Table.css"; // Import the Table CSS file
 
 //// TODO get these hooks to subscribe to the wss connection
 
 // 1. Core Data Providers
-import { useTableData } from "../../hooks/useTableData"; // Used to create tableActivePlayers (filtered players), Contains seat numbers, addresses, and player statuses
-import { usePlayerSeatInfo } from "../../hooks/usePlayerSeatInfo"; // Provides currentUserSeat - the current user's seat position and userDataBySeat - object for direct seat-to-player lookup
 import { useNextToActInfo } from "../../hooks/useNextToActInfo";
+import { usePlayerSeatInfo } from "../../hooks/usePlayerSeatInfo"; // Provides currentUserSeat - the current user's seat position and userDataBySeat - object for direct seat-to-player lookup
+import { useTableData } from "../../hooks/useTableData"; // Used to create tableActivePlayers (filtered players), Contains seat numbers, addresses, and player statuses
 
 //2. Visual Position/State Providers
 import { useChipPositions } from "../../hooks/useChipPositions";
 import { usePlayerChipData } from "../../hooks/usePlayerChipData";
 
 //3. Game State Providers
-import { useTableState } from "../../hooks/useTableState"; //Provides currentRound, formattedTotalPot, tableSize, tableSize determines player layout (6 vs 9 players)
 import { useGameProgress } from "../../hooks/useGameProgress"; //Provides isGameInProgress - whether a hand is active
+import { useTableState } from "../../hooks/useTableState"; //Provides currentRound, formattedTotalPot, tableSize, tableSize determines player layout (6 vs 9 players)
 
 //todo wire up to use the sdk instead of the proxy
 // 4. Player Actions
@@ -104,33 +103,34 @@ import { leaveTable } from "../../hooks/playerActions/leaveTable";
 import LeaveTableModal from "./LeaveTableModal";
 
 // 5. Winner Info
-import { useWinnerInfo } from "../../hooks/useWinnerInfo"; // Provides winner information for animations
 import { useGameResults } from "../../hooks/useGameResults"; // Game results display
+import { useWinnerInfo } from "../../hooks/useWinnerInfo"; // Provides winner information for animations
 
 // other
-import { usePlayerLegalActions } from "../../hooks/playerActions/usePlayerLegalActions";
-import { useGameOptions } from "../../hooks/useGameOptions";
-import { getCosmosBalance, getCosmosAddressSync, getFormattedCosmosAddress } from "../../utils/cosmosAccountUtils";
-import { handleSitOut, handleSitIn } from "../common/actionHandlers";
-import { hasAction } from "../../utils/actionUtils";
-import { PositionArray } from "../../types/index";
+import { PlayerDTO } from "@block52/poker-vm-sdk";
 import { useGameStateContext } from "../../context/GameStateContext";
 import { useNetwork } from "../../context/NetworkContext";
-import { PlayerDTO } from "@block52/poker-vm-sdk";
+import { usePlayerLegalActions } from "../../hooks/playerActions/usePlayerLegalActions";
+import { useGameOptions } from "../../hooks/useGameOptions";
+import { PositionArray } from "../../types/index";
+import { hasAction } from "../../utils/actionUtils";
+import { getCosmosAddressSync, getCosmosBalance, getFormattedCosmosAddress } from "../../utils/cosmosAccountUtils";
+import { handleSitIn, handleSitOut } from "../common/actionHandlers";
 import LiveHandStrengthDisplay from "./LiveHandStrengthDisplay";
 
 // Game Start Countdown
+import { useGameStartCountdown } from "../../hooks/useGameStartCountdown";
 import GameStartCountdown from "./common/GameStartCountdown";
 import SitAndGoAutoJoinModal from "./SitAndGoAutoJoinModal";
-import { useGameStartCountdown } from "../../hooks/useGameStartCountdown";
 
 // Table Layout Configuration
+import { getViewportMode } from "../../config/tableLayoutConfig";
 import { useTableLayout } from "../../hooks/useTableLayout";
 import { useVacantSeatData } from "../../hooks/useVacantSeatData";
-import { getViewportMode } from "../../config/tableLayoutConfig";
 
 // Turn Notification
 import { useTurnNotification } from "../../hooks/useTurnNotification";
+import WinAnimation from "./Animations/WinAnimation";
 
 //* Here's the typical sequence of a poker hand:
 //* ANTE - Initial forced bets
@@ -1102,7 +1102,7 @@ const Table = React.memo(() => {
 
             {/*//! BODY */}
             <div className="flex w-full flex-grow overflow-visible">
-                {/*//! TABLE + FOOTER */}
+                {/* //! TABLE + FOOTER */}
                 <div className="flex-grow flex flex-col justify-between transition-all duration-250 overflow-visible body-container">
                     <div className="background-hexagon">
                         <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
@@ -1136,7 +1136,7 @@ const Table = React.memo(() => {
                             }}
                         >
                             <div className="flex-grow scrollbar-none bg-custom-table h-full flex flex-col justify-center items-center relative">
-                                <div className="w-[900px] h-[450px] relative text-center block transform translate-y-[30px]">
+                                <div className="w-[900px] h-[450px] text-center block transform translate-y-[30px]">
                                     <div className="h-full flex align-center justify-center">
                                         <div
                                             className="z-20 relative flex flex-col w-[900px] h-[350px] left-1/2 top-0 transform -translate-x-1/2 text-center border-[3px] border-rgba(255, 255, 255, 0.2) border-solid rounded-full items-center justify-center"
@@ -1180,10 +1180,8 @@ const Table = React.memo(() => {
                                                     </div>
                                                 );
                                             })}
-                                        </div>
-                                    </div>
-                                    <div className="absolute inset-0 z-30">
-                                        {/* ============================================================
+
+                                            {/* ============================================================
                                             MAIN RENDER LOOP - APPLIES ROTATION TO ALL PLAYERS
                                             ============================================================
 
@@ -1203,28 +1201,31 @@ const Table = React.memo(() => {
                                             - positionIndex 2 → getComponentToRender → decides which seat appears at top
                                             - etc.
                                         */}
-                                        {tableLayout.positions.players.map((position, positionIndex) => {
-                                            // Calculate seat number for animations (turn indicator, winner effects)
-                                            // This uses the SAME REVERSED formula as getComponentToRender to stay in sync
-                                            const seatNum = ((positionIndex - startIndex + tableSize) % tableSize) + 1;
-                                            const isWinnerSeat = !!winnerInfo?.some(w => w.seat === seatNum);
+                                            <div className="-left-20 -right-20 -top-20 -bottom-20 absolute">
+                                                {tableLayout.positions.players.map((position, positionIndex) => {
+                                                    // Calculate seat number for animations (turn indicator, winner effects)
+                                                    // This uses the SAME REVERSED formula as getComponentToRender to stay in sync
+                                                    const seatNum = ((positionIndex - startIndex + tableSize) % tableSize) + 1;
+                                                    const isWinnerSeat = !!winnerInfo?.some(w => w.seat === seatNum);
 
-                                            // Get the actual component to render (Player, OppositePlayer, or VacantPlayer)
-                                            // This function handles all the rotation logic internally
-                                            const componentToRender = getComponentToRender(position, positionIndex);
+                                                    // Get the actual component to render (Player, OppositePlayer, or VacantPlayer)
+                                                    // This function handles all the rotation logic internally
+                                                    const componentToRender = getComponentToRender(position, positionIndex);
 
-                                            return (
-                                                <div key={positionIndex} className="z-[10]">
-                                                    {/* turn indicator only when no winner yet */}
-                                                    {!hasWinner && <MemoizedTurnAnimation index={seatNum - 1} />}
+                                                    return (
+                                                        <div key={positionIndex} className="z-[10]">
+                                                            {/* turn indicator only when no winner yet */}
+                                                            {!hasWinner && <MemoizedTurnAnimation index={seatNum - 1} />}
 
-                                                    {/* winner ripple when hand is over and this seat won */}
-                                                    {isWinnerSeat && <WinAnimation index={seatNum - 1} />}
+                                                            {/* winner ripple when hand is over and this seat won */}
+                                                            {isWinnerSeat && <WinAnimation index={seatNum - 1} />}
 
-                                                    {componentToRender}
-                                                </div>
-                                            );
-                                        })}
+                                                            {componentToRender}
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
